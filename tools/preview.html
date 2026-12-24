@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sprites — preview</title>
+<style>
+  body { background:#0b1d2a; color:#f6e7c8; font-family:monospace; margin:24px; }
+  .grid { display:flex; flex-wrap:wrap; gap:24px; align-items:flex-end; }
+  .cell { background:#12303f; padding:12px; border:2px solid #2bb3a3; }
+  canvas { image-rendering: pixelated; display:block; }
+  .name { margin-top:8px; font-size:13px; }
+</style>
+</head>
+<body>
+<div class="grid" id="grid"></div>
+<script src="../public/sprites.js"></script>
+<script>
+  const { PALETTE, SPRITES } = globalThis.JUEGUITO_ART;
+  const grid = document.getElementById('grid');
+  for (const [name, rows] of Object.entries(SPRITES)) {
+    const w = Math.max(...rows.map(r => r.length));
+    const bad = rows.map((r, i) => r.length === w ? null : `fila ${i}: ${r.length} (esperado ${w})`).filter(Boolean);
+    const scale = w > 16 ? 9 : 11;
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = rows.length;
+    canvas.style.width = (w * scale) + 'px';
+    canvas.style.height = (rows.length * scale) + 'px';
+    const ctx = canvas.getContext('2d');
+    rows.forEach((row, y) => {
+      [...row].forEach((ch, x) => {
+        const col = PALETTE[ch];
+        if (!col) { if (ch !== '.') console.error(name, 'color desconocida', ch); return; }
+        ctx.fillStyle = col;
+        ctx.fillRect(x, y, 1, 1);
+      });
+    });
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    cell.appendChild(canvas);
+    const label = document.createElement('div');
+    label.className = 'name';
+    label.textContent = `${name} — ${w}×${rows.length}${bad.length ? ' ⚠️ ' + bad.join(' | ') : ''}`;
+    cell.appendChild(label);
+    grid.appendChild(cell);
+  }
+</script>
+</body>
+</html>
