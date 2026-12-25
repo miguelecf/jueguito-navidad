@@ -59,12 +59,19 @@ tools/
 
 ## Deploy
 
-Se publica como aplicación **Static** gratuita en [Seenode](https://seenode.com)
-desde este repositorio:
+Publicado como aplicación **Static** gratuita en [Seenode](https://seenode.com):
+**https://jueguito-navidad.seenode.app**
 
+- Repositorio: `Miguelecf/jueguito-navidad` (rama `main`)
 - Directorio de publicación: `public`
 - Comando de build: `echo "Jueguito listo"`
-- Región por defecto: Chicago (`us-central`)
+- Región: Chicago (`us-central`), paquete Static ($0)
+- App ID en Seenode: `975829`
+
+Ojo: la app no tiene auto-deploy; después de pushear hay que disparar un deploy
+(`create_deployment` con `application_id: 975829`) y revisar el estado con
+`get_deployments` (el `wait_for_deployment` de la API puede devolver 401).
+El contenido de `public/` es exactamente lo que queda publicado.
 
 ## Próximos jueguitos
 
