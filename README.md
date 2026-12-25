@@ -29,6 +29,22 @@ No hace falta npm ni compilar nada.
 Para probar el final del tiempo sin esperar 3 minutos:
 `http://localhost:8080/?dur=8` (acepta de 5 a 180 segundos).
 
+## PWA (instalar en el celular)
+
+Es una **PWA instalable**: se agrega al inicio del celular y funciona sin internet.
+
+- `manifest.webmanifest`: nombre, `display: standalone`, colores e iconos.
+- `icons/`: iconos PNG 192, 512, maskable 512 y `apple-touch-icon` 180
+  (se regeneran con `python3 tools/make_icons.py`).
+- `sw.js`: service worker con caché offline-first de todo el juego.
+- En el menú aparece el botón **📲 Agregar al inicio**:
+  - En Android/Chrome usa el diálogo nativo de instalación (`beforeinstallprompt`).
+  - En iPhone/iPad (Safari) y demás navegadores abre una guía con los pasos.
+- **Ojo**: si cambiás algo en `public/`, subí `VERSION` en `public/sw.js`
+  (`v1` → `v2`) antes de desplegar, pa' que los celulares que ya lo instalaron
+  bajen la versión nueva. El service worker sirve los archivos desde caché
+  (cache-first); por eso el bump de versión es obligatorio.
+
 ## Estructura
 
 ```
@@ -37,10 +53,14 @@ public/                  ← esto es lo que se publica
   styles.css             estilos, animaciones y responsive (vertical y acostado)
   app.js                 lógica de la ronda, sonidos, confeti, cielo y eventos
   sprites.js             arte pixelado en ASCII (paleta + sprites)
+  manifest.webmanifest   manifiesto PWA
+  sw.js                  service worker (caché offline)
   favicon.svg
+  icons/                 iconos PWA e iOS (PNG generados)
   fonts/                 Press Start 2P y Pixelify Sans (OFL, auto-hospedadas)
 tools/
   preview.html           catálogo de sprites pa' revisar el pixel art (no se publica)
+  make_icons.py          genera los iconos PNG sin dependencias (no se publica)
 ```
 
 ## Detalles
@@ -56,6 +76,7 @@ tools/
 - **Accesibilidad**: botones nativos, foco visible, `prefers-reduced-motion` desactiva
   las animaciones y el confeti.
 - **Confeti**: canvas pixelado propio para la pantalla de victoria.
+- **PWA**: manifest + iconos + service worker; instalable y jugable sin conexión.
 
 ## Deploy
 

@@ -310,6 +310,10 @@
   const skyCanvas = $('#sky');
   const fxCanvas = $('#fx');
   const fxCtx = fxCanvas ? fxCanvas.getContext('2d') : null;
+  const btnInstall = $('#btn-install');
+  const installDialog = $('#install-dialog');
+  const installSteps = $('#install-steps');
+  const installClose = $('#install-close');
 
   /* ============================================================
      Estado de la ronda
@@ -733,6 +737,85 @@
   }
 
   /* ============================================================
+     PWA: service worker e instalar al inicio
+     ============================================================ */
+
+  let deferredInstallPrompt = null;
+
+  const IS_IOS =
+    /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  function isStandalone() {
+    return (
+      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      window.navigator.standalone === true
+    );
+  }
+
+  function syncInstallButton() {
+    if (!btnInstall) return;
+    btnInstall.hidden = isStandalone();
+    btnInstall.innerHTML = deferredInstallPrompt
+      ? '<span aria-hidden="true">📲</span> Instalar jueguito'
+      : '<span aria-hidden="true">📲</span> Agregar al inicio';
+  }
+
+  function fillInstallSteps() {
+    if (!installSteps) return;
+    const steps = IS_IOS
+      ? [
+          'Tocá el botón <strong>Compartir</strong> <span class="emoji" aria-hidden="true">⬆️</span> abajo en Safari.',
+          'Deslizá y elegí <strong>«Agregar a inicio»</strong> <span class="emoji" aria-hidden="true">➕</span>.',
+          'Tocá <strong>Agregar</strong> arriba a la derecha. ¡Y listo! <span class="emoji" aria-hidden="true">🎄</span>',
+        ]
+      : [
+          'Abrí el menú del navegador (<strong>⋮</strong> o <strong>⋯</strong>).',
+          'Buscá <strong>«Instalar app»</strong> o <strong>«Agregar a pantalla principal»</strong> <span class="emoji" aria-hidden="true">📲</span>.',
+          'Confirmá y listo: el jueguito queda en tu inicio. <span class="emoji" aria-hidden="true">🎄</span>',
+        ];
+    installSteps.innerHTML = steps.map((step) => '<li>' + step + '</li>').join('');
+  }
+
+  async function handleInstallClick() {
+    Sound.click();
+    if (deferredInstallPrompt) {
+      try {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          syncInstallButton();
+        }
+      } catch (e) { /* nada */ }
+      return;
+    }
+    if (!installDialog) return;
+    fillInstallSteps();
+    if (typeof installDialog.showModal === 'function') {
+      installDialog.showModal();
+    } else {
+      installDialog.setAttribute('open', '');
+    }
+  }
+
+  function closeInstallDialog() {
+    if (!installDialog) return;
+    if (typeof installDialog.close === 'function') {
+      installDialog.close();
+    } else {
+      installDialog.removeAttribute('open');
+    }
+  }
+
+  function registerServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+
+  /* ============================================================
      Eventos
      ============================================================ */
 
@@ -784,6 +867,35 @@
     });
 
     window.addEventListener('pointerdown', () => Sound.unlock(), { once: true, passive: true });
+
+    if (btnInstall) {
+      btnInstall.addEventListener('click', handleInstallClick);
+    }
+    if (installClose) {
+      installClose.addEventListener('click', () => {
+        Sound.click();
+        closeInstallDialog();
+      });
+    }
+    if (installDialog) {
+      installDialog.addEventListener('click', (e) => {
+        if (e.target === installDialog) closeInstallDialog();
+      });
+    }
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      syncInstallButton();
+    });
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      syncInstallButton();
+    });
+    if (window.matchMedia) {
+      const standaloneMq = window.matchMedia('(display-mode: standalone)');
+      if (standaloneMq.addEventListener) standaloneMq.addEventListener('change', syncInstallButton);
+      else if (standaloneMq.addListener) standaloneMq.addListener(syncInstallButton);
+    }
   }
 
   /* ============================================================
@@ -794,8 +906,10 @@
     buildBunting();
     hydrateSprites();
     syncSoundButton();
+    syncInstallButton();
     initSky();
     bindEvents();
+    registerServiceWorker();
     showOnly('menu');
   }
 
